@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rapor Perkembangan Siswa Triwulan - SD Khalimul Khasan 1 Bilingual School</title>
+<style>
+  :root {
+    --ui-bg: #eef2f6;
+    --ui-panel: #ffffff;
+    --ui-border: #cbd5e1;
+    --ui-primary: #1e3a8a;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--ui-bg);
+    font-family: Calibri, 'Segoe UI', Arial, sans-serif;
+    color: #000;
+  }
+
+  /* ================= TOAST NOTIFICATION (PENGGANTI ALERT) ================= */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+    z-index: 9999;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.25s ease;
+    pointer-events: none;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ================= TOOLBAR ATAS (TIDAK IKUT DICETAK) ================= */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.22);
+  }
+
+  .toolbar-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    align-items: center;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: opacity 0.15s;
+    font-family: inherit;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-success { background: #059669; color: #fff; }
+  .btn-warning { background: #d97706; color: #fff; }
+  .btn-secondary { background: #334155; color: #fff; }
+
+  /* ================= LAYOUT WORKSPACE ================= */
+  .workspace {
+    display: flex;
+    max-width: 1460px;
+    margin: 14px auto;
+    gap: 16px;
+    padding: 0 14px;
+    align-items: flex-start;
+  }
+
+  .sidebar {
+    width: 300px;
+    flex-shrink: 0;
+    background: var(--ui-panel);
+    border: 1px solid var(--ui-border);
+    border-radius: 8px;
+    padding: 12px;
+    position: sticky;
+    top: 60px;
+    max-height: calc(100vh - 76px);
+    overflow-y: auto;
+  }
+
+  .sidebar h3 {
+    margin: 0 0 8px 0;
+    font-size: 13.5px;
+    color: #0f172a;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 5px;
+  }
+
+  .form-group {
+    margin-bottom: 7px;
+  }
+  .form-group label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 2px;
+  }
+  .form-group input {
+    width: 100%;
+    padding: 5px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    font-size: 12px;
+    font-family: inherit;
+  }
+
+  .student-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 6px;
+  }
+
+  .student-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 9px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    background: #f8fafc;
+    transition: all 0.12s;
+  }
+  .student-item:hover {
+    background: #eff6ff;
+    border-color: #93c5fd;
+  }
+  .student-item.active {
+    background: #1e3a8a;
+    color: #fff;
+    border-color: #1e3a8a;
+    font-weight: 600;
+  }
+  .student-badge {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 10px;
+    background: rgba(0,0,0,0.08);
+  }
+  .student-item.active .student-badge {
+    background: rgba(255,255,255,0.22);
+  }
+
+  /* ================= AREA PREVIEW KERTAS F4 (21cm x 33cm) ================= */
+  .preview-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    padding-bottom: 40px;
+    overflow-x: auto;
+  }
+
+  .sheet {
+    width: 21cm;
+    min-height: 33cm;
+    background: #fff;
+    padding: 1.0cm 1.27cm 1.27cm 1.27cm;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.14);
+    position: relative;
+    font-family: Calibri, Arial, sans-serif;
+    color: #000;
+    flex-shrink: 0;
+  }
+
+  /* ================= KOP SURAT (SVG PERSIS LOGO & WARNA SEKOLAH) ================= */
+  .kop-container {
+    width: 100%;
+    height: 3.1cm;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .kop-container img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .kop-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* ================= JUDUL & IDENTITAS SISWA ================= */
+  .report-title-block {
+    text-align: center;
+    margin-top: 2px;
+    margin-bottom: 10px;
+    line-height: 1.18;
+  }
+  .report-title-block .t1 {
+    font-size: 14pt;
+    font-weight: 400;
+    font-family: Calibri, sans-serif;
+  }
+  .report-title-block .t2,
+  .report-title-block .t3 {
+    font-size: 14pt;
+    font-weight: 700;
+    font-family: Calibri, sans-serif;
+  }
+
+  .student-meta {
+    width: 100%;
+    margin-bottom: 9px;
+    font-size: 12pt;
+    font-weight: 700;
+    line-height: 1.32;
+  }
+  .student-meta table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  .student-meta td {
+    padding: 1px 0;
+    vertical-align: top;
+  }
+  .meta-input {
+    border: none;
+    border-bottom: 1px dashed transparent;
+    font-family: Calibri, sans-serif;
+    font-size: 12pt;
+    font-weight: 700;
+    color: #000;
+    background: transparent;
+    width: 100%;
+    padding: 0;
+  }
+  .meta-input:hover, .meta-input:focus {
+    border-bottom-color: #2563eb;
+    outline: none;
+    background: #eff6ff;
+  }
+
+  /* ================= TABEL PENILAIAN (UKURAN KOLOM & WARNA PERSIS) ================= */
+  .rapor-table {
+    width: 17.19cm; /* 1.00 + 2.62 + 7.72 + 2.25 + 0.77 + 0.70 + 0.70 + 1.43 = 17.19cm */
+    margin: 0 auto;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-family: Calibri, sans-serif;
+    font-size: 10.5pt;
+    color: #000;
+  }
+
+  .rapor-table th, .rapor-table td {
+    border: 1px solid #000000;
+    padding: 2.5px 5px;
+    vertical-align: middle;
+    word-wrap: break-word;
+  }
+
+  .th-main {
+    background-color: #D0CECE;
+    font-weight: 700;
+    text-align: center;
+    font-size: 10.5pt;
+  }
+
+  .th-sub {
+    background-color: #BF8F00;
+    font-weight: 700;
+    text-align: center;
+    font-size: 10pt;
+  }
+
+  .col-no { width: 1.00cm; text-align: center; }
+  .col-aspek { width: 2.62cm; text-align: center; font-weight: 700; }
+  .col-indikator { width: 7.72cm; text-align: left; line-height: 1.14; }
+  .col-exc { width: 2.25cm; text-align: center; }
+  .col-a { width: 0.77cm; text-align: center; }
+  .col-b { width: 0.70cm; text-align: center; }
+  .col-c { width: 0.70cm; text-align: center; }
+  .col-def { width: 1.43cm; text-align: center; }
+
+  .ind-title {
+    font-weight: 700;
+    font-size: 10.5pt;
+  }
+  .ind-desc {
+    font-weight: 400;
+    font-size: 9.5pt;
+  }
+
+  .grade-cell {
+    background-color: #FFD965;
+    text-align: center;
+    vertical-align: middle;
+    cursor: pointer;
+    user-select: none;
+    font-family: 'Segoe UI Symbol', 'Noto Sans Symbols', 'Arial Unicode MS', sans-serif;
+    font-size: 12pt;
+    font-weight: 700;
+    padding: 2px 0 !important;
+    transition: filter 0.1s;
+  }
+  .grade-cell:hover {
+    filter: brightness(0.92);
+  }
+
+  /* ================= REFLEKSI & SARAN ================= */
+  .narrative-wrapper {
+    width: 17.94cm;
+    margin: 12px auto 0 auto;
+    padding-left: 1.19cm;
+  }
+
+  .narrative-label {
+    font-family: Aharoni, 'Arial Black', Calibri, sans-serif;
+    font-size: 12pt;
+    font-weight: 700;
+    font-style: italic;
+    margin-bottom: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .narrative-box {
+    width: 100%;
+    font-family: Calibri, sans-serif;
+    font-size: 11.5pt;
+    line-height: 1.28;
+    text-align: justify;
+    color: #000;
+    border: 1px dashed transparent;
+    padding: 2px 4px;
+    min-height: 82px;
+    white-space: pre-wrap;
+  }
+  .narrative-box:hover, .narrative-box:focus {
+    border-color: #2563eb;
+    background: #f8fafc;
+    outline: none;
+  }
+
+  .spacer-mid {
+    height: 12px;
+  }
+
+  .mini-regen-btn {
+    font-family: Calibri, sans-serif;
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 600;
+    background: #e0f2fe;
+    color: #0369a1;
+    border: 1px solid #bae6fd;
+    border-radius: 4px;
+    padding: 2px 8px;
+    cursor: pointer;
+  }
+  .mini-regen-btn:hover {
+    background: #bae6fd;
+  }
+
+  /* ================= BLOK TANDA TANGAN ================= */
+  .signature-table {
+    width: 18.39cm;
+    margin: 18px auto 0 auto;
+    border-collapse: collapse;
+    font-family: 'Times New Roman', serif;
+    font-size: 12pt;
+    color: #000;
+  }
+  .signature-table td {
+    border: none;
+    text-align: center;
+    vertical-align: top;
+    padding: 2px 4px;
+  }
+  .sig-space {
+    height: 58px;
+  }
+  .sig-name {
+    font-weight: 700;
+  }
+
+  /* ================= PENGATURAN CETAK KERTAS F4 ================= */
+  @page {
+    size: 21cm 33cm;
+    margin: 0;
+  }
+
+  @media print {
+    body {
+      background: #fff;
+    }
+    .toolbar, .sidebar, .mini-regen-btn, .toast, .no-print {
+      display: none !important;
+    }
+    .workspace {
+      display: block;
+      margin: 0;
+      padding: 0;
+      max-width: none;
+    }
+    .preview-area {
+      display: block;
+      padding: 0;
+      gap: 0;
+      overflow: visible;
+    }
+    .sheet {
+      width: 21cm;
+      height: 33cm;
+      min-height: 33cm;
+      margin: 0;
+      padding: 1.0cm 1.27cm 1.27cm 1.27cm;
+      box-shadow: none;
+      page-break-after: always;
+      break-after: page;
+    }
+    .sheet:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+    .meta-input, .narrative-box {
+      border: none !important;
+      background: transparent !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<div class="toolbar no-print">
+  <div class="toolbar-title">
+    <span>📋 Rapor Perkembangan Siswa Triwulan Universal (21 Siswa)</span>
+  </div>
+  <div class="toolbar-actions">
+    <label class="btn btn-secondary" style="cursor:pointer;" title="Ganti gambar kop surat jika diperlukan">
+      🖼️ Upload Kop Surat
+      <input type="file" id="kopUpload" accept="image/*" style="display:none;" onchange="handleKopUpload(event)">
+    </label>
+    <button class="btn btn-warning" onclick="regenerateNarrative(true)">✨ Susun Ulang Narasi Otomatis</button>
+    <button class="btn btn-success" onclick="exportJSON()">💾 Backup Data (JSON)</button>
+    <label class="btn btn-secondary" style="cursor:pointer;">
+      📂 Restore JSON
+      <input type="file" accept=".json" style="display:none;" onchange="importJSON(event)">
+    </label>
+    <button class="btn btn-primary" onclick="window.print()">🖨️ Cetak / Simpan PDF (F4)</button>
+  </div>
+</div>
+
+<div class="workspace">
+  <!-- SIDEBAR PENGATURAN & DAFTAR 21 SISWA -->
+  <aside class="sidebar no-print">
+    <h3>⚙️ Pengaturan Universal</h3>
+    <div class="form-group">
+      <label>Judul Laporan (Triwulan)</label>
+      <input type="text" id="cfgTitle" oninput="updateGlobalConfig()">
+    </div>
+    <div class="form-group">
+      <label>Nama Sekolah</label>
+      <input type="text" id="cfgSchool" oninput="updateGlobalConfig()">
+    </div>
+    <div class="form-group">
+      <label>Tahun Ajaran</label>
+      <input type="text" id="cfgYear" oninput="updateGlobalConfig()">
+    </div>
+    <div class="form-group">
+      <label>Kelas</label>
+      <input type="text" id="cfgClass" oninput="updateGlobalConfig()">
+    </div>
+    <div class="form-group">
+      <label>Tempat & Tanggal Rapor</label>
+      <input type="text" id="cfgDate" oninput="updateGlobalConfig()">
+    </div>
+    <div class="form-group">
+      <label>Nama Kepala Sekolah</label>
+      <input type="text" id="cfgPrincipal" oninput="updateGlobalConfig()">
+    </div>
+    <div class="form-group">
+      <label>NIY Kepala Sekolah</label>
+      <input type="text" id="cfgPrincipalNiy" oninput="updateGlobalConfig()">
+    </div>
+    <div class="form-group">
+      <label>Nama Guru Kelas</label>
+      <input type="text" id="cfgTeacher" oninput="updateGlobalConfig()">
+    </div>
+    <div class="form-group">
+      <label>NIY Guru Kelas</label>
+      <input type="text" id="cfgTeacherNiy" oninput="updateGlobalConfig()">
+    </div>
+
+    <h3 style="margin-top:12px;">👥 Daftar 21 Siswa</h3>
+    <div style="font-size:11px; color:#64748b; margin-bottom:6px;">
+      Klik nama siswa untuk mengisi nilai. Nama, NIS & Kelas dapat diedit langsung pada lembar rapor.
+    </div>
+    <div class="student-list" id="studentList"></div>
+  </aside>
+
+  <!-- AREA PREVIEW LEMBAR RAPOR (HALAMAN 1 & HALAMAN 2) -->
+  <main class="preview-area">
+    <!-- ==================== HALAMAN 1 ==================== -->
+    <section class="sheet" id="page1">
+      <div class="kop-container" id="kopPage1"></div>
+
+      <div class="report-title-block">
+        <div class="t1" id="viewTitle">LAPORAN PERKEMBANGAN SISWA TRIWULAN II</div>
+        <div class="t2" id="viewSchool">SD KHALIMUL KHASAN 1 BILINGUAL SCHOOL</div>
+        <div class="t3" id="viewYear">TAHUN AJARAN 2026/2027</div>
+      </div>
+
+      <div class="student-meta">
+        <table>
+          <tr>
+            <td style="width: 3.1cm;">Nama Siswa</td>
+            <td style="width: 0.3cm;">:</td>
+            <td><input type="text" class="meta-input" id="inputStudentName" oninput="updateStudentMeta()"></td>
+          </tr>
+          <tr>
+            <td>NIS</td>
+            <td>:</td>
+            <td><input type="text" class="meta-input" id="inputStudentNis" oninput="updateStudentMeta()"></td>
+          </tr>
+          <tr>
+            <td>Kelas</td>
+            <td>:</td>
+            <td><input type="text" class="meta-input" id="inputStudentClass" oninput="updateStudentClassOverride()"></td>
+          </tr>
+        </table>
+      </div>
+
+      <table class="rapor-table" id="tablePage1">
+        <thead>
+          <tr>
+            <th class="th-main col-no" rowspan="2">NO.</th>
+            <th class="th-main col-aspek" rowspan="2">ASPEK</th>
+            <th class="th-main col-indikator" rowspan="2">INDIKATOR KEBERHASILAN</th>
+            <th class="th-main" colspan="5">PENILAIAN</th>
+          </tr>
+          <tr>
+            <th class="th-sub col-exc">Exceptional</th>
+            <th class="th-sub col-a">A</th>
+            <th class="th-sub col-b">B</th>
+            <th class="th-sub col-c">C</th>
+            <th class="th-sub col-def">Defisit</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyPage1"></tbody>
+      </table>
+    </section>
+
+    <!-- ==================== HALAMAN 2 ==================== -->
+    <section class="sheet" id="page2">
+      <div class="kop-container" id="kopPage2"></div>
+
+      <table class="rapor-table" id="tablePage2" style="margin-top: 4px;">
+        <thead>
+          <tr>
+            <th class="th-main col-no" rowspan="2">NO.</th>
+            <th class="th-main col-aspek" rowspan="2">ASPEK</th>
+            <th class="th-main col-indikator" rowspan="2">INDIKATOR KEBERHASILAN</th>
+            <th class="th-main" colspan="5">PENILAIAN</th>
+          </tr>
+          <tr>
+            <th class="th-sub col-exc">Exceptional</th>
+            <th class="th-sub col-a">A</th>
+            <th class="th-sub col-b">B</th>
+            <th class="th-sub col-c">C</th>
+            <th class="th-sub col-def">Defisit</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyPage2"></tbody>
+      </table>
+
+      <div class="narrative-wrapper">
+        <div class="narrative-label">
+          <span>Refleksi:</span>
+          <button class="mini-regen-btn no-print" onclick="regenerateNarrative(true)">↻ Perbarui Otomatis dari Centang</button>
+        </div>
+        <div class="narrative-box" id="boxRefleksi" contenteditable="true" oninput="saveManualNarrative()"></div>
+
+        <div class="spacer-mid"></div>
+
+        <div class="narrative-label">
+          <span>Saran:</span>
+        </div>
+        <div class="narrative-box" id="boxSaran" contenteditable="true" oninput="saveManualNarrative()"></div>
+      </div>
+
+      <table class="signature-table">
+        <tr>
+          <td style="width: 8.68cm;">
+            Mengetahui,<br>
+            Kepala Sekolah
+            <div class="sig-space"></div>
+            <div class="sig-name" id="viewPrincipal">Rina Shanty Pratiwi, S.Pd</div>
+            <div class="sig-name" id="viewPrincipalNiy">NIY. 91050107202022</div>
+          </td>
+          <td style="width: 1.61cm;"></td>
+          <td style="width: 6.75cm;">
+            <span id="viewDate">Kalibening, 19 Desember 2026</span><br>
+            Guru Kelas
+            <div class="sig-space"></div>
+            <div class="sig-name" id="viewTeacher">Rizky Wijayanto, S.Pd., Gr.</div>
+            <div class="sig-name" id="viewTeacherNiy">NIY. 94102606262064</div>
+          </td>
+          <td style="width: 1.35cm;"></td>
+        </tr>
+      </table>
+    </section>
+  </main>
+</div>
+
+<script>
+// ================= NOTIFIKASI TOAST =================
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+// ================= STRUKTUR 32 INDIKATOR & WARNA PERSIS DOKUMEN ASLI =================
+const INDICATORS = [
+  // HALAMAN 1 (Aspek 1 - 4)
+  { id: 'RP', page: 1, no: '1', aspek: 'KOGNITIF', color: '#F7CBAC', rowspan: 6, showAspek: true,
+    title: 'Rentang Perhatian (RP)', desc: '(kefokusan menerima pembelajaran)',
+    reflHigh: 'memiliki fokus dan rentang perhatian yang sangat baik selama mengikuti kegiatan pembelajaran di kelas',
+    reflMid: 'menunjukkan kefokusan yang cukup baik dalam mengikuti alur pembelajaran di kelas',
+    saranLow: 'melatih fokus secara bertahap melalui aktivitas belajar singkat yang bebas dari distraksi di rumah' },
+  { id: 'PI', page: 1, no: '1', aspek: 'KOGNITIF', color: '#F7CBAC', rowspan: 0, showAspek: false,
+    title: 'Pemahaman Instruksi (PI)', desc: '(Memahami instruksi / penjelasan yang diberikan)',
+    reflHigh: 'mampu memahami instruksi dan penjelasan guru dengan cepat serta menerapkannya secara tepat',
+    reflMid: 'mampu memahami instruksi yang diberikan dengan baik saat menyelesaikan tugas',
+    saranLow: 'membiasakan Ananda mengulang kembali instruksi sederhana dengan bahasanya sendiri sebelum mengerjakan tugas' },
+  { id: 'RM', page: 1, no: '1', aspek: 'KOGNITIF', color: '#F7CBAC', rowspan: 0, showAspek: false,
+    title: 'Rentang Memori (RM)', desc: '(Menghapal / mengingat informasi)',
+    reflHigh: 'memiliki daya ingat yang kuat dalam menghafal serta mengingat kembali materi pembelajaran',
+    reflMid: 'menunjukkan kemampuan mengingat informasi dan materi pelajaran dengan baik',
+    saranLow: 'mengajak Ananda mengulang materi pelajaran secara berkala melalui permainan ingatan atau tanya jawab santai' },
+  { id: 'PM', page: 1, no: '1', aspek: 'KOGNITIF', color: '#F7CBAC', rowspan: 0, showAspek: false,
+    title: 'Pemecahan Masalah (PM)', desc: '(Kemampuan memecahkan kasus / permasalahan)',
+    reflHigh: 'terampil menganalisis dan menemukan solusi tepat ketika menghadapi persoalan belajar',
+    reflMid: 'mampu menyelesaikan permasalahan sederhana dengan bimbingan yang terarah',
+    saranLow: 'memberikan kesempatan Ananda mencari solusi sendiri pada tantangan ringan sehari-hari sebelum dibantu' },
+  { id: 'KR', page: 1, no: '1', aspek: 'KOGNITIF', color: '#F7CBAC', rowspan: 0, showAspek: false,
+    title: 'Berpikir kritis (KR)', desc: '(Memeriksa, meneliti, mengamati secara jeli)',
+    reflHigh: 'menunjukkan ketelitian tinggi dalam memeriksa, meneliti, dan mengamati informasi secara jeli',
+    reflMid: 'mulai menunjukkan inisiatif untuk memeriksa dan mengamati berbagai hal secara lebih teliti',
+    saranLow: 'mengajak Ananda berdiskusi dengan pertanyaan terbuka agar terbiasa meneliti suatu hal lebih mendalam' },
+  { id: 'KI', page: 1, no: '1', aspek: 'KOGNITIF', color: '#F7CBAC', rowspan: 0, showAspek: false,
+    title: 'Kreativitas / Inovasi (KI)', desc: '(Memunculkan ide / gagasan baru, imajinasi)',
+    reflHigh: 'kaya akan ide kreatif dan imajinasi positif dalam menghasilkan karya maupun gagasan baru',
+    reflMid: 'mampu menuangkan ide dan imajinasi dengan baik dalam aktivitas kelas',
+    saranLow: 'menyediakan ruang eksplorasi kreatif seperti menggambar, menyusun cerita, atau membuat prakarya di rumah' },
+
+  { id: 'EM', page: 1, no: '2', aspek: 'AFEKTIF', color: '#FF6699', rowspan: 5, showAspek: true,
+    title: 'Empati (EM)', desc: '(Kemampuan memahami perasaan orang lain)',
+    reflHigh: 'memiliki kepekaan dan empati yang hangat terhadap perasaan teman-teman di sekitarnya',
+    reflMid: 'mampu memahami perasaan orang lain dan bersikap ramah dalam pergaulan sehari-hari',
+    saranLow: 'mengajak Ananda berdiskusi tentang perasaan orang lain melalui cerita atau kejadian sehari-hari' },
+  { id: 'SH', page: 1, no: '2', aspek: 'AFEKTIF', color: '#FF6699', rowspan: 0, showAspek: false,
+    title: 'Suasana Hati (SH)', desc: '(Kemampuan menjaga stabilitas suasana hati)',
+    reflHigh: 'mampu menjaga kestabilan suasana hati dengan sangat baik sehingga siap belajar di berbagai kondisi',
+    reflMid: 'menunjukkan kestabilan suasana hati yang baik selama mengikuti aktivitas sekolah',
+    saranLow: 'pendekatan yang hangat dan komunikasi terbuka dari keluarga akan membantu Ananda mengungkapkan perasaan sedih atau kecewanya dengan nyaman' },
+  { id: 'MO', page: 1, no: '2', aspek: 'AFEKTIF', color: '#FF6699', rowspan: 0, showAspek: false,
+    title: 'Motivasi (MO)', desc: '(Terjaga semangatnya di setiap situasi)',
+    reflHigh: 'memiliki motivasi belajar yang tinggi dan antusiasme yang terjaga di setiap situasi',
+    reflMid: 'menjaga semangat belajar dengan baik dalam mengikuti rangkaian kegiatan di kelas',
+    saranLow: 'memberikan apresiasi positif atas setiap usaha kecil Ananda agar semangat belajarnya terus tumbuh' },
+  { id: 'KS', page: 1, no: '2', aspek: 'AFEKTIF', color: '#FF6699', rowspan: 0, showAspek: false,
+    title: 'Kesabaran (KS)', desc: '(Menjaga diri dari emosi yang meledak-ledak)',
+    reflHigh: 'sangat sabar dan mampu mengendalikan emosi dengan tenang ketika menghadapi situasi kurang nyaman',
+    reflMid: 'mampu mengendalikan diri dan menjaga kesabaran dengan baik saat berinteraksi dengan teman',
+    saranLow: 'melatih teknik menenangkan diri (seperti menarik napas dalam) ketika Ananda mulai merasa kesal' },
+  { id: 'KT', page: 1, no: '2', aspek: 'AFEKTIF', color: '#FF6699', rowspan: 0, showAspek: false,
+    title: 'Ketangguhan (KT)', desc: '(Mampu bangkit dari kegagalan / kesedihan)',
+    reflHigh: 'menunjukkan ketangguhan mental yang baik dan cepat bangkit kembali saat mengalami kesulitan',
+    reflMid: 'mampu bangkit dari rasa kecewa atau kesulitan dengan pendampingan positif',
+    saranLow: 'mendampingi Ananda memaknai kesalahan sebagai bagian dari proses belajar agar tidak mudah menyerah' },
+
+  { id: 'MK', page: 1, no: '3', aspek: 'PSIKOMOTOR', color: '#A8D08D', rowspan: 4, showAspek: true,
+    title: 'Motorik Kasar (MK)', desc: '(Keseimbangan, melompat, berlari)',
+    reflHigh: 'memiliki koordinasi motorik kasar, keseimbangan, dan kelincahan gerak yang sangat optimal',
+    reflMid: 'menunjukkan perkembangan gerak motorik kasar yang seimbang dan aktif',
+    saranLow: 'melibatkan Ananda dalam aktivitas fisik luar ruang seperti berlari, melompat, atau berolahraga bersama keluarga' },
+  { id: 'MH', page: 1, no: '3', aspek: 'PSIKOMOTOR', color: '#A8D08D', rowspan: 0, showAspek: false,
+    title: 'Motorik Halus (MH)', desc: '(Menggambar sesuai pola, menulis rapi)',
+    reflHigh: 'terampil dalam koordinasi motorik halus dengan hasil tulisan yang rapi dan gambar sesuai pola',
+    reflMid: 'menunjukkan kerapian yang baik dalam menulis maupun menggambar sesuai pola',
+    saranLow: 'melatih keterampilan motorik halus melalui kegiatan mewarnai, menggunting, atau latihan menulis rapi' },
+  { id: 'RE_PSI', page: 1, no: '3', aspek: 'PSIKOMOTOR', color: '#A8D08D', rowspan: 0, showAspek: false,
+    title: 'Perilaku Repetitif (RE)', desc: '(Mengendalikan diri dari perilaku berulang yang tidak perlu)',
+    reflHigh: 'mampu mengendalikan gerak tubuh dengan tenang dan terarah selama kegiatan berlangsung',
+    reflMid: 'mampu mengendalikan diri dari perilaku berulang yang tidak diperlukan saat belajar',
+    saranLow: 'memberikan pengingat lembut dan menyalurkan energi gerak Ananda pada aktivitas yang terstruktur' },
+  { id: 'KK', page: 1, no: '3', aspek: 'PSIKOMOTOR', color: '#A8D08D', rowspan: 0, showAspek: false,
+    title: 'Keterampilan / Keluwesan (KK)', desc: '(Kemampuan dalam menggunakan fisik / peralatan di sekitarnya)',
+    reflHigh: 'luwes dan terampil dalam menggunakan berbagai peralatan belajar maupun alat bantu di sekitarnya',
+    reflMid: 'mampu menggunakan perlengkapan belajar dan peralatan di sekitarnya dengan cukup luwes',
+    saranLow: 'membiasakan Ananda menggunakan peralatan mandiri seperti merapikan alat tulis dan perlengkapan makan' },
+
+  { id: 'OT', page: 1, no: '4', aspek: 'SOSIAL', color: '#D581AB', rowspan: 3, showAspek: true,
+    title: 'Otoritas (OT)', desc: '(Kemampuan dalam mengikuti tata tertib / peraturan kelompok yang disepakati)',
+    reflHigh: 'disiplin dan konsisten mematuhi tata tertib serta kesepakatan kelas dengan penuh tanggung jawab',
+    reflMid: 'mampu mengikuti tata tertib dan peraturan kelompok yang telah disepakati bersama',
+    saranLow: 'membuat kesepakatan aturan sederhana di rumah secara konsisten untuk memperkuat kedisiplinan Ananda' },
+  { id: 'LD', page: 1, no: '4', aspek: 'SOSIAL', color: '#D581AB', rowspan: 0, showAspek: false,
+    title: 'Kepemimpinan (LD)', desc: '(Kemampuan mempengaruhi dan mengarahkan oranglain)',
+    reflHigh: 'memiliki jiwa kepemimpinan yang menonjol serta mampu mengarahkan teman-temannya secara positif',
+    reflMid: 'mulai berani mengambil peran dan mengarahkan teman dalam kegiatan kelompok',
+    saranLow: 'memberikan kesempatan kepada Ananda untuk memimpin kegiatan sederhana di rumah, seperti memimpin doa bersama atau mengatur tugas kecil dalam keluarga dengan suara yang jelas dan percaya diri' },
+  { id: 'AT', page: 1, no: '4', aspek: 'SOSIAL', color: '#D581AB', rowspan: 0, showAspek: false,
+    title: 'Altruisme (AT)', desc: '(Memiliki kepedulian untuk membantu secara tulus)',
+    reflHigh: 'ringan tangan dan tulus membantu teman maupun guru tanpa diminta',
+    reflMid: 'menunjukkan kepedulian yang baik untuk membantu teman yang membutuhkan',
+    saranLow: 'melibatkan Ananda dalam kegiatan tolong-menolong di rumah agar kepekaan sosialnya semakin terasah' },
+
+  // HALAMAN 2 (Lanjutan Sosial & Aspek 5 - 9)
+  { id: 'KO', page: 2, no: '', aspek: '', color: '#D581AB', rowspan: 1, showAspek: true,
+    title: 'Komunikasi (KO)', desc: '(Kemampuan menyampaikan ide dan gagasan kepada orang lain sampai paham)',
+    reflHigh: 'mampu menyampaikan ide, gagasan, dan pendapat secara runtut, jelas, serta mudah dipahami orang lain',
+    reflMid: 'mampu mengomunikasikan ide dan pendapatnya dengan baik kepada guru maupun teman',
+    saranLow: 'sering mengajak Ananda bercerita tentang pengalamannya sehari-hari agar keberanian dan kelancaran komunikasinya semakin berkembang' },
+
+  { id: 'AQ', page: 2, no: '5', aspek: 'ISLAMIC LITERACY', color: '#D5DCE4', rowspan: 3, showAspek: true,
+    title: 'Kecintaan kepada Al Qur’an (AQ)', desc: '(Menunjukan sikap & perilaku yang mencintai Al Qur’an)',
+    reflHigh: 'menunjukkan kecintaan dan kesungguhan yang sangat baik dalam membaca serta menghafal Al-Qur’an',
+    reflMid: 'konsisten mengikuti kegiatan hafalan surat-surat pendek dan doa sehari-hari dengan perkembangan yang baik',
+    saranLow: 'sering mengajak Ananda muroja’ah hafalan surat-surat pendek serta doa sehari-hari di rumah agar hafalannya semakin kuat' },
+  { id: 'AK', page: 2, no: '5', aspek: 'ISLAMIC LITERACY', color: '#D5DCE4', rowspan: 0, showAspek: false,
+    title: 'Akhlak Terpuji (AK)', desc: '(Menunjukkan kesediaan untuk menunjukkan akhlak yang terpuji)',
+    reflHigh: 'senantiasa menampilkan akhlak terpuji, santun bertutur kata, dan hormat kepada guru serta teman',
+    reflMid: 'menunjukkan sikap santun dan akhlak terpuji dalam keseharian di lingkungan sekolah',
+    saranLow: 'memberikan keteladanan dan pembiasaan adab sopan santun dalam interaksi harian bersama keluarga' },
+  { id: 'IB', page: 2, no: '5', aspek: 'ISLAMIC LITERACY', color: '#D5DCE4', rowspan: 0, showAspek: false,
+    title: 'Semangat Beribadah (IB)', desc: '(Menunjukkan antusiasme dan semangat dalam beribadah & berdoa)',
+    reflHigh: 'sangat antusias, tertib, dan khusyuk dalam mengikuti kegiatan ibadah serta berdoa bersama',
+    reflMid: 'menunjukkan semangat dalam beribadah dan berdoa sehari-hari di sekolah',
+    saranLow: 'mendampingi dan membiasakan Ananda menjaga ketenangan serta kekhusyukan saat melaksanakan shalat dan berdoa' },
+
+  { id: 'KD', page: 2, no: '6', aspek: 'BILINGUAL', color: '#D06B4C', rowspan: 2, showAspek: true,
+    title: 'Kepercayaan Diri (KD)', desc: '(Menunjukkan kepercayaan diri untuk menggunakan dwi-bahasa dalam keseharian)',
+    reflHigh: 'sangat percaya diri mempraktikkan kosakata dan ungkapan dwi-bahasa dalam percakapan sehari-hari',
+    reflMid: 'menunjukkan peningkatan rasa percaya diri dalam menggunakan ungkapan dwi-bahasa di kelas',
+    saranLow: 'membiasakan penggunaan kosakata bahasa Inggris sederhana di rumah agar Ananda semakin percaya diri' },
+  { id: 'SB', page: 2, no: '6', aspek: 'BILINGUAL', color: '#D06B4C', rowspan: 0, showAspek: false,
+    title: 'Semangat Belajar (SB)', desc: '(Menunjukkan semangat mempelajari hal baru terkait dengan aktivitas dwi-bahasa)',
+    reflHigh: 'sangat antusias mempelajari kosakata serta aktivitas baru dalam pembelajaran dwi-bahasa',
+    reflMid: 'menunjukkan semangat belajar yang baik pada setiap aktivitas dwi-bahasa',
+    saranLow: 'mengenalkan lagu, buku cerita, atau permainan edukatif dwi-bahasa yang menyenangkan di rumah' },
+
+  { id: 'UQ', page: 2, no: '7', aspek: 'TALENTS', color: '#18A5A8', rowspan: 2, showAspek: true,
+    title: 'Keunikan (UQ)', desc: '(Memiliki kekhasan secara pribadi yang positif dan mewarnai lingkungan)',
+    reflHigh: 'memiliki karakter unik yang positif dan mampu memberi warna keceriaan bagi lingkungan kelas',
+    reflMid: 'menunjukkan kekhasan pribadi yang positif dalam berinteraksi dengan lingkungan sekitar',
+    saranLow: 'mengapresiasi karakter unik dan kelebihan pribadi Ananda agar tumbuh rasa bangga terhadap dirinya' },
+  { id: 'IN', page: 2, no: '7', aspek: 'TALENTS', color: '#18A5A8', rowspan: 0, showAspek: false,
+    title: 'Ketertarikan / Hobi (IN)', desc: 'Telah memiliki ketertarikan / hobi yang positif',
+    reflHigh: 'telah menemukan dan menekuni minat serta hobi positif dengan sangat antusias',
+    reflMid: 'menunjukkan ketertarikan pada aktivitas dan hobi yang positif di sekolah',
+    saranLow: 'memfasilitasi beragam aktivitas positif agar Ananda dapat menemukan dan mengembangkan minat bakatnya' },
+
+  { id: 'EX', page: 2, no: '8', aspek: 'EXPERIENCE', color: '#C5E0B3', rowspan: 3, showAspek: true,
+    title: 'Eksplorasi (EX)', desc: '(Menunjukkan ketertarikan untuk mencoba hal baru)',
+    reflHigh: 'memiliki rasa ingin tahu tinggi dan keberanian untuk mengeksplorasi berbagai pengalaman baru',
+    reflMid: 'menunjukkan ketertarikan yang baik untuk mencoba hal-hal baru dalam kegiatan belajar',
+    saranLow: 'mengajak Ananda mencoba pengalaman baru di lingkungan sekitar untuk menumbuhkan rasa ingin tahunya' },
+  { id: 'OB', page: 2, no: '8', aspek: 'EXPERIENCE', color: '#C5E0B3', rowspan: 0, showAspek: false,
+    title: 'Observatif (OB)', desc: '(Menujukkan kejelian saat mengobservasi / mengamati sebuah peristiwa)',
+    reflHigh: 'sangat jeli dan cermat dalam mengamati detail peristiwa maupun objek pembelajaran',
+    reflMid: 'mampu mengamati peristiwa di sekitarnya dengan cukup cermat',
+    saranLow: 'melatih kejelian Ananda dengan mengamati benda atau peristiwa alam di sekitar rumah lalu menceritakannya' },
+  { id: 'RE_EXP', page: 2, no: '8', aspek: 'EXPERIENCE', color: '#C5E0B3', rowspan: 0, showAspek: false,
+    title: 'Refleksi (RE)', desc: '(memiliki kemampuan untuk mengambil kesimpulan dari sebuah kejadian)',
+    reflHigh: 'mampu menarik kesimpulan dan pelajaran bermakna dari setiap kejadian yang dialaminya',
+    reflMid: 'mampu menyimpulkan pengalaman belajar sederhana dengan bimbingan guru',
+    saranLow: 'membiasakan tanya jawab singkat sebelum tidur tentang pelajaran baik yang didapat Ananda hari itu' },
+
+  { id: 'SO', page: 2, no: '9', aspek: 'INKLUSIVITAS', color: '#FF5050', rowspan: 3, showAspek: true,
+    title: 'Solidaritas (SO)', desc: 'Memiliki kepedulian terhadap teman yang membutuhkan bantuan, tak segan berbagi',
+    reflHigh: 'memiliki solidaritas tinggi, gemar berbagi, dan sigap membantu teman yang membutuhkan',
+    reflMid: 'menunjukkan sikap peduli dan kesediaan berbagi dengan teman di kelas',
+    saranLow: 'membiasakan budaya berbagi dengan saudara maupun teman bermain di lingkungan rumah' },
+  { id: 'FA', page: 2, no: '9', aspek: 'INKLUSIVITAS', color: '#FF5050', rowspan: 0, showAspek: false,
+    title: 'Keadilan (FA)', desc: '(Memperlakukan teman dengan adil tanpa membeda-bedakan)',
+    reflHigh: 'bersikap adil dan mau berteman akrab dengan siapa saja tanpa membeda-bedakan',
+    reflMid: 'mampu bersikap adil dan bermain bersama teman secara harmonis',
+    saranLow: 'menanamkan nilai kesetaraan dan sikap adil saat bermain berkelompok di rumah' },
+  { id: 'PH', page: 2, no: '9', aspek: 'INKLUSIVITAS', color: '#FF5050', rowspan: 0, showAspek: false,
+    title: 'Penghormatan (PH)', desc: 'Respek terhadap orang lain, tidak melakukan bullying / shaming atas kekurangan teman',
+    reflHigh: 'menunjukkan sikap saling menghormati yang sangat baik serta menjaga ucapan dan tindakan kepada teman',
+    reflMid: 'menghargai teman dengan baik dan menjaga pergaulan yang positif di sekolah',
+    saranLow: 'terus mengingatkan pentingnya menghargai perbedaan dan bertutur kata yang baik kepada sesama' }
+];
+
+const GRADES = ['Exceptional', 'A', 'B', 'C', 'Defisit'];
+
+// Nilai default contoh sesuai dokumen ADIBA SHAKILA RAHMANIA.docx
+const ADIBA_SCORES = {
+  RP: 'B', PI: 'A', RM: 'A', PM: 'B', KR: 'B', KI: 'B',
+  EM: 'B', SH: 'B', MO: 'B', KS: 'A', KT: 'B',
+  MK: 'B', MH: 'A', RE_PSI: 'B', KK: 'B',
+  OT: 'B', LD: 'C', AT: 'B',
+  KO: 'C',
+  AQ: 'B', AK: 'B', IB: 'B',
+  KD: 'B', SB: 'B',
+  UQ: 'B', IN: 'B',
+  EX: 'B', OB: 'B', RE_EXP: 'B',
+  SO: 'B', FA: 'B', PH: 'B'
+};
+
+function createDefaultScores() {
+  const obj = {};
+  INDICATORS.forEach(ind => obj[ind.id] = 'B');
+  return obj;
+}
+
+// ================= STATE MANAGEMENT =================
+const STORAGE_KEY = 'rapor_triwulan_kk1_universal_v2';
+
+let appState = {
+  config: {
+    title: 'LAPORAN PERKEMBANGAN SISWA TRIWULAN II',
+    school: 'SD KHALIMUL KHASAN 1 BILINGUAL SCHOOL',
+    year: 'TAHUN AJARAN 2026/2027',
+    className: '2 (Dua) - Al-Razi',
+    date: 'Kalibening, 19 Desember 2026',
+    principal: 'Rina Shanty Pratiwi, S.Pd',
+    principalNiy: 'NIY. 91050107202022',
+    teacher: 'Rizky Wijayanto, S.Pd., Gr.',
+    teacherNiy: 'NIY. 94102606262064',
+    kopImage: null
+  },
+  activeIndex: 0,
+  students: []
+};
+
+function initStudents() {
+  const list = [];
+  for (let i = 1; i <= 21; i++) {
+    const numStr = String(i).padStart(2, '0');
+    if (i === 1) {
+      list.push({
+        name: 'ADIBA SHAKILA RAHMANIA',
+        nis: '202560001',
+        classOverride: '',
+        scores: { ...ADIBA_SCORES },
+        refleksi: '',
+        saran: ''
+      });
+    } else {
+      list.push({
+        name: `NAMA SISWA ${numStr}`,
+        nis: `2025600${numStr}`,
+        classOverride: '',
+        scores: createDefaultScores(),
+        refleksi: '',
+        saran: ''
+      });
+    }
+  }
+  return list;
+}
+
+function loadState() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      if (parsed && Array.isArray(parsed.students) && parsed.students.length === 21) {
+        appState = parsed;
+        return;
+      }
+    } catch (e) {}
+  }
+  appState.students = initStudents();
+  appState.students.forEach((st) => {
+    const gen = buildNarrativeForStudent(st);
+    st.refleksi = gen.refleksi;
+    st.saran = gen.saran;
+  });
+  saveState();
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+  } catch (e) {
+    console.warn('Penyimpanan lokal penuh:', e);
+  }
+}
+
+// ================= GENERATOR NARASI REFLEKSI & SARAN OTOMATIS =================
+function buildNarrativeForStudent(student) {
+  const scores = student.scores;
+  const highItems = []; // Exceptional atau A
+  const midItems = [];  // B
+  const lowItems = [];  // C atau Defisit
+
+  INDICATORS.forEach(ind => {
+    const val = scores[ind.id] || 'B';
+    if (val === 'Exceptional' || val === 'A') {
+      highItems.push(ind);
+    } else if (val === 'B') {
+      midItems.push(ind);
+    } else {
+      lowItems.push(ind);
+    }
+  });
+
+  // Paragraf 1: Kekuatan utama (Exceptional/A) & perkembangan Kognitif/Bilingual/Komunikasi
+  const p1Parts = [];
+  if (highItems.length > 0) {
+    const topPhrases = highItems.slice(0, 4).map(x => x.reflHigh);
+    if (topPhrases.length === 1) {
+      p1Parts.push(`Ananda menunjukkan pencapaian yang sangat membanggakan karena ${topPhrases[0]}.`);
+    } else {
+      const last = topPhrases.pop();
+      p1Parts.push(`Ananda menunjukkan pencapaian yang sangat membanggakan, terutama dalam hal ${topPhrases.join(', ')}, serta ${last}.`);
+    }
+  } else {
+    p1Parts.push(`Ananda menunjukkan perkembangan yang baik dan konsisten dalam mengikuti berbagai tahapan pembelajaran selama triwulan ini.`);
+  }
+
+  const commOrCog = midItems.filter(x => ['KR', 'PI', 'KO', 'KD', 'SB'].includes(x.id)).slice(0, 2);
+  if (commOrCog.length > 0) {
+    p1Parts.push(`Selain itu, Ananda juga ${commOrCog.map(x => x.reflMid).join(' dan ')}. Kemampuan ini menjadi bagian penting dalam membangun pemahaman serta kepercayaan diri Ananda di kelas.`);
+  }
+
+  // Paragraf 2: Islamic Literacy & Karakter Sosial
+  const islIds = ['AQ', 'AK', 'IB'].map(id => INDICATORS.find(i => i.id === id));
+  const islStrong = islIds.filter(i => ['Exceptional', 'A', 'B'].includes(scores[i.id]));
+  const islNeed = islIds.filter(i => ['C', 'Defisit'].includes(scores[i.id]));
+
+  let p2 = '';
+  if (islStrong.length > 0) {
+    p2 += `Dalam kegiatan keagamaan di sekolah, Ananda ${islStrong.map(i => i.reflMid).join(', serta ')}. `;
+  }
+  if (islNeed.length > 0) {
+    p2 += `Meski demikian, Ananda masih perlu meningkatkan fokus dan pembiasaan agar lebih optimal dalam hal ${islNeed.map(i => i.title.split('(')[0].trim().toLowerCase()).join(' dan ')}.`;
+  } else {
+    p2 += `Sikap santun serta kepedulian terhadap teman di lingkungan sekolah turut mendukung terciptanya suasana belajar yang harmonis.`;
+  }
+
+  // Paragraf 3: Talents & Experience
+  const expIds = ['EX', 'OB', 'IN', 'UQ'].map(id => INDICATORS.find(i => i.id === id));
+  const expTop = expIds.filter(i => ['Exceptional', 'A', 'B'].includes(scores[i.id])).slice(0, 2);
+  let p3 = `Selain itu, Ananda ${expTop.length ? expTop.map(i => i.reflMid).join(' sekaligus ') : 'menunjukkan rasa ingin tahu yang tinggi dalam mempelajari hal-hal baru'}. Sikap tersebut menjadi potensi positif yang dapat terus dikembangkan untuk mendukung proses belajar Ananda.`;
+
+  const refleksiText = [p1Parts.join(' '), p2.trim(), p3.trim()].join('\n');
+
+  // Paragraf Saran: Berdasarkan indikator bernilai C / Defisit
+  let saranParagraphs = [];
+  if (lowItems.length > 0) {
+    const primarySaran = lowItems.slice(0, 3).map(item => {
+      return `Dukungan dari Ayah dan Bunda di rumah akan sangat membantu dalam ${item.saranLow}.`;
+    });
+    saranParagraphs.push('   ' + primarySaran.join(' '));
+
+    if (lowItems.length > 3) {
+      const extraSaran = lowItems.slice(3, 6).map(item => `Selain itu, orang tua juga dapat mendampingi Ananda untuk ${item.saranLow}.`);
+      saranParagraphs.push('   ' + extraSaran.join(' '));
+    }
+  } else {
+    saranParagraphs.push('   Dukungan serta apresiasi dari Ayah dan Bunda di rumah sangat diharapkan untuk mempertahankan konsistensi prestasi dan sikap positif Ananda. Ananda dapat terus diberikan kesempatan untuk memimpin kegiatan sederhana di rumah agar rasa percaya diri dan kemandiriannya semakin berkembang.');
+  }
+
+  saranParagraphs.push('   Mohon bimbingan Ayah dan Bunda di rumah untuk sering mengajak Ananda muroja’ah hafalan surat-surat pendek serta doa sehari-hari agar hafalannya semakin kuat dan berkembang dengan baik.');
+
+  return {
+    refleksi: refleksiText,
+    saran: saranParagraphs.join('\n')
+  };
+}
+
+// ================= KOP SURAT VECTOR PERSIS DOKUMEN ASLI =================
+function getDefaultKopSVG() {
+  return `
+  <svg class="kop-svg" viewBox="0 0 800 115" xmlns="http://www.w3.org/2000/svg">
+    <!-- Background putih bersih -->
+    <rect width="800" height="115" fill="#ffffff"/>
+    
+    <!-- Ornamen Geometris Kanan persis Kop Sekolah -->
+    <polygon points="515,38 800,38 800,92 675,38" fill="#ccd6f6" opacity="0.85"/>
+    <polygon points="445,45 645,45 712,72 655,72 605,53 445,53" fill="#dfe6ed"/>
+    <polygon points="295,65 612,65 632,72 295,72" fill="#bfe0f5" opacity="0.85"/>
+    
+    <!-- Garis Abu-abu Menyiku -->
+    <polyline points="0,92 505,92 582,22 800,22" fill="none" stroke="#bdbdbd" stroke-width="5"/>
+
+    <!-- Perisai Logo Sekolah -->
+    <g transform="translate(22, 12)">
+      <!-- Pita Bawah -->
+      <path d="M5,74 Q38,86 71,74 L75,83 Q38,96 1,83 Z" fill="#283593"/>
+      <text x="38" y="84" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="4.4" font-weight="bold">THE REAL QUALIFIED SCHOOL</text>
+      <!-- Badan Perisai Biru Tua -->
+      <path d="M8,6 Q38,0 68,6 L65,54 Q63,72 38,80 Q13,72 11,54 Z" fill="#283593"/>
+      <!-- Badan Perisai Merah -->
+      <path d="M12,18 Q38,14 64,18 L61,53 Q59,68 38,75 Q17,68 15,53 Z" fill="#e53935"/>
+      <text x="38" y="11" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="4.6" font-weight="bold">KHALIMUL KHASAN</text>
+      <text x="38" y="24" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="4.1" font-weight="bold">BILINGUAL SCHOOL</text>
+      <!-- Bola Dunia & Pena -->
+      <circle cx="38" cy="43" r="14" fill="none" stroke="#ffffff" stroke-width="0.9"/>
+      <ellipse cx="38" cy="43" rx="6" ry="14" fill="none" stroke="#ffffff" stroke-width="0.8"/>
+      <line x1="24" y1="43" x2="52" y2="43" stroke="#ffffff" stroke-width="0.8"/>
+      <!-- Kitab Terbuka -->
+      <path d="M23,59 Q30,56 38,60 Q46,56 53,59 L53,66 Q46,63 38,67 Q30,63 23,66 Z" fill="#ffffff"/>
+      <path d="M46,57 L57,33 L59,35 L48,58 Z" fill="#ffffff"/>
+    </g>
+
+    <!-- Teks Nama Yayasan & Sekolah -->
+    <text x="118" y="32" fill="#283593" font-family="Arial Black, Impact, sans-serif" font-size="14.5" font-weight="900" letter-spacing="0.4">YAYASAN KHALIMUL KHASAN</text>
+    <text x="118" y="59" fill="#000000" font-family="Times New Roman, Georgia, serif" font-size="25.5" font-weight="bold" letter-spacing="0.3">SD KHALIMUL KHASAN 1</text>
+    <text x="118" y="84" fill="#000000" font-family="Times New Roman, Georgia, serif" font-size="25.5" font-weight="bold" letter-spacing="0.3">BILINGUAL SCHOOL</text>
+
+    <!-- Kontak & Alamat Sekolah -->
+    <g transform="translate(523, 74)" font-family="Calibri, Arial, sans-serif" font-size="9.5" fill="#111111">
+      <circle cx="6" cy="4" r="5.5" fill="none" stroke="#111" stroke-width="1"/>
+      <text x="3.2" y="7" font-size="7">✆</text>
+      <text x="16" y="7.5">081-233-400-070</text>
+
+      <circle cx="6" cy="18" r="5.5" fill="#111"/>
+      <circle cx="6" cy="17" r="2" fill="#fff"/>
+      <text x="16" y="21">Jl. Raya Kalibening, Ds. Majatengah, RT 02/01</text>
+    </g>
+  </svg>`;
+}
+
+function renderKop() {
+  const html = appState.config.kopImage
+    ? `<img src="${appState.config.kopImage}" alt="Kop Surat Sekolah">`
+    : getDefaultKopSVG();
+
+  document.getElementById('kopPage1').innerHTML = html;
+  document.getElementById('kopPage2').innerHTML = html;
+}
+
+// ================= RENDERING TABEL & SIDEBAR =================
+function renderTables() {
+  const tbody1 = document.getElementById('tbodyPage1');
+  const tbody2 = document.getElementById('tbodyPage2');
+  tbody1.innerHTML = '';
+  tbody2.innerHTML = '';
+
+  const student = appState.students[appState.activeIndex];
+
+  INDICATORS.forEach(ind => {
+    const tr = document.createElement('tr');
+
+    if (ind.showAspek) {
+      const tdNo = document.createElement('td');
+      tdNo.className = 'col-no';
+      tdNo.style.backgroundColor = ind.color;
+      if (ind.rowspan > 1) tdNo.rowSpan = ind.rowspan;
+      tdNo.textContent = ind.no;
+      tr.appendChild(tdNo);
+
+      const tdAspek = document.createElement('td');
+      tdAspek.className = 'col-aspek';
+      tdAspek.style.backgroundColor = ind.color;
+      if (ind.rowspan > 1) tdAspek.rowSpan = ind.rowspan;
+      tdAspek.textContent = ind.aspek;
+      tr.appendChild(tdAspek);
+    }
+
+    const tdInd = document.createElement('td');
+    tdInd.className = 'col-indikator';
+    tdInd.style.backgroundColor = ind.color;
+    tdInd.innerHTML = `<div class="ind-title">${ind.title}</div><div class="ind-desc">${ind.desc}</div>`;
+    tr.appendChild(tdInd);
+
+    const colClasses = ['col-exc', 'col-a', 'col-b', 'col-c', 'col-def'];
+    const currentGrade = student.scores[ind.id] || 'B';
+
+    GRADES.forEach((g, gIdx) => {
+      const tdG = document.createElement('td');
+      tdG.className = `grade-cell ${colClasses[gIdx]}`;
+      tdG.textContent = currentGrade === g ? '✓' : '';
+      tdG.title = `Klik untuk mencentang ${g} pada ${ind.title}`;
+      tdG.onclick = () => selectGrade(ind.id, g);
+      tr.appendChild(tdG);
+    });
+
+    if (ind.page === 1) {
+      tbody1.appendChild(tr);
+    } else {
+      tbody2.appendChild(tr);
+    }
+  });
+}
+
+function renderSidebar() {
+  const cfg = appState.config;
+  document.getElementById('cfgTitle').value = cfg.title;
+  document.getElementById('cfgSchool').value = cfg.school;
+  document.getElementById('cfgYear').value = cfg.year;
+  document.getElementById('cfgClass').value = cfg.className;
+  document.getElementById('cfgDate').value = cfg.date;
+  document.getElementById('cfgPrincipal').value = cfg.principal;
+  document.getElementById('cfgPrincipalNiy').value = cfg.principalNiy;
+  document.getElementById('cfgTeacher').value = cfg.teacher;
+  document.getElementById('cfgTeacherNiy').value = cfg.teacherNiy;
+
+  const listEl = document.getElementById('studentList');
+  listEl.innerHTML = '';
+  appState.students.forEach((st, idx) => {
+    const div = document.createElement('div');
+    div.className = 'student-item' + (idx === appState.activeIndex ? ' active' : '');
+    div.innerHTML = `
+      <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:195px;">
+        ${idx + 1}. ${st.name}
+      </span>
+      <span class="student-badge">${st.nis}</span>
+    `;
+    div.onclick = () => {
+      appState.activeIndex = idx;
+      saveState();
+      renderAll();
+    };
+    listEl.appendChild(div);
+  });
+}
+
+function renderHeaderAndFooter() {
+  const cfg = appState.config;
+  const st = appState.students[appState.activeIndex];
+
+  document.getElementById('viewTitle').textContent = cfg.title;
+  document.getElementById('viewSchool').textContent = cfg.school;
+  document.getElementById('viewYear').textContent = cfg.year;
+
+  document.getElementById('inputStudentName').value = st.name;
+  document.getElementById('inputStudentNis').value = st.nis;
+  document.getElementById('inputStudentClass').value = st.classOverride || cfg.className;
+
+  document.getElementById('viewDate').textContent = cfg.date;
+  document.getElementById('viewPrincipal').textContent = cfg.principal;
+  document.getElementById('viewPrincipalNiy').textContent = cfg.principalNiy;
+  document.getElementById('viewTeacher').textContent = cfg.teacher;
+  document.getElementById('viewTeacherNiy').textContent = cfg.teacherNiy;
+
+  document.getElementById('boxRefleksi').innerText = st.refleksi;
+  document.getElementById('boxSaran').innerText = st.saran;
+}
+
+function renderAll() {
+  renderKop();
+  renderSidebar();
+  renderHeaderAndFooter();
+  renderTables();
+}
+
+// ================= INTERAKSI PENILAIAN & EDIT DATA =================
+function selectGrade(indId, grade) {
+  const st = appState.students[appState.activeIndex];
+  st.scores[indId] = grade;
+
+  const gen = buildNarrativeForStudent(st);
+  st.refleksi = gen.refleksi;
+  st.saran = gen.saran;
+
+  saveState();
+  renderTables();
+  document.getElementById('boxRefleksi').innerText = st.refleksi;
+  document.getElementById('boxSaran').innerText = st.saran;
+}
+
+function regenerateNarrative(notify) {
+  const st = appState.students[appState.activeIndex];
+  const gen = buildNarrativeForStudent(st);
+  st.refleksi = gen.refleksi;
+  st.saran = gen.saran;
+  saveState();
+  document.getElementById('boxRefleksi').innerText = st.refleksi;
+  document.getElementById('boxSaran').innerText = st.saran;
+  if (notify) showToast('✨ Narasi Refleksi & Saran diperbarui otomatis sesuai centang');
+}
+
+function saveManualNarrative() {
+  const st = appState.students[appState.activeIndex];
+  st.refleksi = document.getElementById('boxRefleksi').innerText;
+  st.saran = document.getElementById('boxSaran').innerText;
+  saveState();
+}
+
+function updateGlobalConfig() {
+  appState.config.title = document.getElementById('cfgTitle').value;
+  appState.config.school = document.getElementById('cfgSchool').value;
+  appState.config.year = document.getElementById('cfgYear').value;
+  appState.config.className = document.getElementById('cfgClass').value;
+  appState.config.date = document.getElementById('cfgDate').value;
+  appState.config.principal = document.getElementById('cfgPrincipal').value;
+  appState.config.principalNiy = document.getElementById('cfgPrincipalNiy').value;
+  appState.config.teacher = document.getElementById('cfgTeacher').value;
+  appState.config.teacherNiy = document.getElementById('cfgTeacherNiy').value;
+  saveState();
+  renderHeaderAndFooter();
+}
+
+function updateStudentMeta() {
+  const st = appState.students[appState.activeIndex];
+  st.name = document.getElementById('inputStudentName').value;
+  st.nis = document.getElementById('inputStudentNis').value;
+  saveState();
+  renderSidebar();
+}
+
+function updateStudentClassOverride() {
+  const st = appState.students[appState.activeIndex];
+  const val = document.getElementById('inputStudentClass').value;
+  st.classOverride = (val === appState.config.className) ? '' : val;
+  saveState();
+}
+
+function handleKopUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    appState.config.kopImage = e.target.result;
+    saveState();
+    renderKop();
+    showToast('🖼️ Kop surat berhasil diperbarui');
+  };
+  reader.readAsDataURL(file);
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Backup_Rapor_Triwulan_${appState.config.className.replace(/[^a-zA-Z0-9]/g, '_')}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('💾 File backup JSON berhasil diunduh');
+}
+
+function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (parsed && Array.isArray(parsed.students)) {
+        appState = parsed;
+        saveState();
+        renderAll();
+        showToast('📂 Data 21 siswa berhasil dipulihkan');
+      } else {
+        showToast('⚠️ Format file JSON tidak sesuai');
+      }
+    } catch (err) {
+      showToast('⚠️ Gagal membaca file JSON');
+    }
+  };
+  reader.readAsText(file);
+}
+
+// Inisialisasi aplikasi
+loadState();
+renderAll();
+</script>
+</body>
+</html>
