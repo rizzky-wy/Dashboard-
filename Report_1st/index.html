@@ -1292,7 +1292,7 @@ function doGet(e) {
 
         function downloadFile(content, filename, mime) {
             const blob = new Blob([content], { type: mime });
-            const url = "https://script.google.com/macros/s/AKfycbw6Foq0E6VaU8Ol5p65rgjzkddiIzD0OidlU1QowIKmnm3EDuoAPsoQ0zyLjT6_lWnglw/exec";;
+            const url = "https://script.google.com/macros/s/AKfycbw6Foq0E6VaU8Ol5p65rgjzkddiIzD0OidlU1QowIKmnm3EDuoAPsoQ0zyLjT6_lWnglw/exec";
             const a = document.createElement('a');
             a.href = url;
             a.download = filename;
